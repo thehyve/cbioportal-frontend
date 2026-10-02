@@ -121,7 +121,7 @@ export const DataTypeFilter: FunctionComponent<IDataTypeFilterProps> = props => 
                                 <tr>
                                     <th
                                         style={{
-                                            color: '#3786C2',
+                                            color: '#0d7d60',
                                             borderTop: 'none',
                                         }}
                                     >

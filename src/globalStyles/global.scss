@@ -532,7 +532,7 @@ h3 {
 }
 
 #rightColumn {
-    background: $lightBlue;
+    background: rgba(78, 180, 90, 0.2);
     padding: $gutterWidth 0;
     font-size: 12px;
     flex: 0 0 325px;
@@ -541,10 +541,10 @@ h3 {
 
     .rightBarSection {
         h3 {
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid darkolivegreen;
             margin: 0 0 4px 0;
             padding-bottom: 4px;
-            color: $brand-primary;
+            color: rgb(13, 125, 96);
         }
 
         padding: 0 $gutterWidth 10px $gutterWidth;
@@ -733,7 +733,7 @@ h3.hr {
 }
 
 .beta-text {
-    color: #ffa500;
+    color: #F95710;
     text-decoration: none;
 }
 
@@ -922,4 +922,111 @@ h2.divider {
             }
         }
     }
+}
+
+/* Hyve theme overrides */
+
+a:not(.btn) {
+    color: $mediumGreen;
+
+    &:hover,
+    &:focus {
+        color: $darkGreen;
+    }
+}
+
+.btn.btn-primary {
+    color: #fff;
+    background-color: rgba($darkGreen, 0.7);
+    border-color: $darkGreen;
+
+    &:hover,
+    &:focus,
+    &:active,
+    &.active {
+        color: #fff;
+        background-color: $mediumGreen;
+        border-color: rgba($darkGreen, 0.5);
+    }
+}
+
+.btn-link {
+    color: $orange;
+}
+
+/* Hyve Bootstrap state overrides */
+
+.dropdown-menu > .active > a,
+.dropdown-menu > .active > a:hover,
+.dropdown-menu > .active > a:focus {
+    background-color: $orange;
+}
+
+.nav .open > a,
+.nav .open > a:hover,
+.nav .open > a:focus {
+    border-color: $orange;
+}
+
+.nav-pills > li.active > a,
+.nav-pills > li.active > a:hover,
+.nav-pills > li.active > a:focus {
+    background-color: $orange;
+}
+
+.pagination > li > a,
+.pagination > li > span {
+    color: $orange;
+}
+
+.pagination > .active > a,
+.pagination > .active > span,
+.pagination > .active > a:hover,
+.pagination > .active > span:hover,
+.pagination > .active > a:focus,
+.pagination > .active > span:focus {
+    background-color: $orange;
+    border-color: $orange;
+}
+
+.label-primary {
+    background-color: $orange;
+}
+
+.progress-bar {
+    background-color: $orange;
+}
+
+.list-group-item.active,
+.list-group-item.active:hover,
+.list-group-item.active:focus {
+    background-color: $orange;
+    border-color: $orange;
+}
+
+.panel-primary {
+    border-color: $orange;
+}
+
+.panel-primary > .panel-heading {
+    background-color: $orange;
+    border-color: $orange;
+}
+
+.panel-primary > .panel-heading + .panel-collapse > .panel-body {
+    border-top-color: $orange;
+}
+
+.panel-primary > .panel-footer + .panel-collapse > .panel-body {
+    border-bottom-color: $orange;
+}
+
+.panel-primary > .panel-heading .badge {
+    color: $orange;
+}
+
+a.thumbnail:hover,
+a.thumbnail:focus,
+a.thumbnail.active {
+    border-color: $orange;
 }

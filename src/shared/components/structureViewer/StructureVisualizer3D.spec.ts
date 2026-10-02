@@ -70,7 +70,7 @@ describe('StructureVisualizer3D', () => {
             backgroundColor: '#FFFFFF',
             baseColor: '#DDDDDD',
             structureColors: {
-                alphaHelix: '#FFA500',
+                alphaHelix: '#F95710',
                 betaSheet: '#0000FF',
                 loop: '#EEEEEE',
             },
