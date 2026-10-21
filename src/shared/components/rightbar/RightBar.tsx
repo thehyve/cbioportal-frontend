@@ -264,7 +264,7 @@ export default class RightBar extends React.Component<
                         className="rightBarSection exampleQueries"
                         dangerouslySetInnerHTML={{
                             __html:
-                                '<h3>Example Queries</h3>' +
+                                '<h3>The Hyve</h3>' +
                                 getServerConfig()
                                     .skin_examples_right_column_html,
                         }}
