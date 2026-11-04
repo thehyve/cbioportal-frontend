@@ -75,6 +75,7 @@ import {
 } from 'pages/resultsView/survival/SurvivalUtil';
 import StudyViewViolinPlotTable from 'pages/studyView/charts/violinPlotTable/StudyViewViolinPlotTable';
 import MrnaViolinPlotChart from 'pages/studyView/charts/mrnaViolinPlot/MrnaViolinPlotChart';
+import TumorVolumeWaterfallChart from 'pages/studyView/charts/tumorVolumeWaterfall/TumorVolumeWaterfallChart';
 import { PatientSurvival } from 'shared/model/PatientSurvival';
 import ClinicalEventTypeCountTable, {
     ClinicalEventTypeCountColumnKey,
@@ -1688,6 +1689,21 @@ export class ChartContainer extends React.Component<IChartContainerProps, {}> {
                     );
                 };
                 break;
+            case ChartTypeEnum.TUMOR_VOLUME_WATERFALL_PLOT: {
+                return () => (
+                    <TumorVolumeWaterfallChart
+                        store={this.props.store}
+                        width={getWidthByDimension(
+                            this.props.dimension,
+                            this.borderWidth
+                        )}
+                        height={getHeightByDimension(
+                            this.props.dimension,
+                            this.chartHeaderHeight
+                        )}
+                    />
+                );
+            }
             case ChartTypeEnum.MRNA_VIOLIN_PLOT: {
                 return () => (
                     <MrnaViolinPlotChart

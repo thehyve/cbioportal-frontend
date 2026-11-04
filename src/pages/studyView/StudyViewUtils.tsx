@@ -111,6 +111,7 @@ import { getServerConfig } from 'config/config';
 import joinJsx from 'shared/lib/joinJsx';
 import { BoundType, NumberRange } from 'range-ts';
 import {
+    ClinicalEvent,
     ClinicalEventTypeCount,
     GenericAssayDataCountFilter,
     GenericAssayDataCountItem,
@@ -184,6 +185,7 @@ export enum SpecialChartsUniqueKeyEnum {
     SAMPLE_TREATMENT_GROUPS = 'SAMPLE_TREATMENT_GROUPS',
     SAMPLE_TREATMENT_TARGET = 'SAMPLE_TREATMENT_TARGET',
     CLINICAL_EVENT_TYPE_COUNTS = 'CLINICAL_EVENT_TYPE_COUNTS',
+    TUMOR_VOLUME_WATERFALL = 'TUMOR_VOLUME_WATERFALL',
     MRNA_VIOLIN_PLOT = 'MRNA_VIOLIN_PLOT',
 }
 
@@ -971,6 +973,26 @@ export function getUniqueKeyFromMolecularProfileIds(
     return chartType
         ? chartType + CHART_TYPE_SEPARATOR + returnValue
         : returnValue;
+}
+
+// Accepts both timeline layouts: TUMOR_VOLUME events with TUMOR_PERCENT_CHANGE,
+// and LAB_TEST events with TEST=TUMOR_VOLUME and RESULT.
+export function getTumorVolumePercentChange(
+    event: ClinicalEvent
+): number | undefined {
+    const attr = (key: string) =>
+        event.attributes.find(a => a.key === key)?.value;
+    let raw: string | undefined;
+    if (event.eventType === 'TUMOR_SIZE') {
+        raw = attr('TUMOR_PERCENT_CHANGE');
+    } else if (event.eventType === 'LAB_TEST' && attr('TEST') === 'TUMOR_SIZE') {
+        raw = attr('RESULT');
+    }
+    if (raw === undefined || raw.trim() === '') {
+        return undefined;
+    }
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : undefined;
 }
 
 export function calculateSampleCountForClinicalEventTypeCountTable(
@@ -5379,7 +5401,8 @@ export function getChartMetaSet(
     shouldDisplaySampleTreatmentGroups?: boolean,
     shouldDisplayPatientTreatmentGroups?: boolean,
     shouldDisplaySampleTreatmentTarget?: boolean,
-    shouldDisplayPatientTreatmentTarget?: boolean
+    shouldDisplayPatientTreatmentTarget?: boolean,
+    shouldDisplayTumorVolumeWaterfall?: boolean
 ) {
     const customChartMetaSet = _.fromPairs(customCharts.toJSON());
     // if no molecular profiles, genomic profiles sample count chart will be empty so remove it from set
@@ -5484,6 +5507,20 @@ export function getChartMetaSet(
             renderWhenDataChange: false,
             description:
                 'Distinct Counts of Patients with Clinical Event Types',
+        };
+    }
+    if (shouldDisplayTumorVolumeWaterfall) {
+        chartMetaSet[SpecialChartsUniqueKeyEnum.TUMOR_VOLUME_WATERFALL] = {
+            uniqueKey: SpecialChartsUniqueKeyEnum.TUMOR_VOLUME_WATERFALL,
+            dataType: ChartMetaDataTypeEnum.CLINICAL,
+            patientAttribute: true,
+            displayName: 'Tumor Volume Change From Baseline',
+            priority: getDefaultPriorityByUniqueKey(
+                SpecialChartsUniqueKeyEnum.TUMOR_VOLUME_WATERFALL
+            ),
+            renderWhenDataChange: true,
+            description:
+                'Waterfall plot of the percent change in tumor volume per patient, from timeline events',
         };
     }
     if (shouldDisplaySampleTreatments) {

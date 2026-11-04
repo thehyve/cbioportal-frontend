@@ -939,6 +939,12 @@ export class StudySummaryTab extends React.Component<
                     this.store.resetClinicalEventTypeFilter();
                 },
             }),
+            [ChartTypeEnum.TUMOR_VOLUME_WATERFALL_PLOT]: () => ({
+                // The chart reads the store directly; selectedSamples just gives
+                // ChartContainer a valid MobxPromise to await.
+                promise: this.store.selectedSamples,
+                filters: [],
+            }),
             [ChartTypeEnum.MRNA_VIOLIN_PLOT]: () => ({
                 // The chart is self-contained; use selectedSamples as the
                 // promise so ChartContainer always has a valid MobxPromise.

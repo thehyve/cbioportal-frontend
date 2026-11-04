@@ -86,6 +86,7 @@ export enum ChartTypeEnum {
     CLINICAL_EVENT_TYPE_COUNTS_TABLE = 'CLINICAL_EVENT_TYPE_COUNTS_TABLE',
     MRNA_VIOLIN_PLOT = 'MRNA_VIOLIN_PLOT',
     GENE_SPECIFIC_VIOLIN_PLOT = 'GENE_SPECIFIC_VIOLIN_PLOT',
+    TUMOR_VOLUME_WATERFALL_PLOT = 'TUMOR_VOLUME_WATERFALL_PLOT',
     NONE = 'NONE',
 }
 
@@ -114,6 +115,7 @@ export enum ChartTypeNameEnum {
     CLINICAL_EVENT_TYPE_COUNTS_TABLE = 'table',
     MRNA_VIOLIN_PLOT = 'mRNA violin plot',
     GENE_SPECIFIC_VIOLIN_PLOT = 'violin plot',
+    TUMOR_VOLUME_WATERFALL_PLOT = 'waterfall plot',
     NONE = 'none',
 }
 
@@ -149,6 +151,7 @@ const studyViewFrontEnd = {
         SAMPLE_TREATMENT_GROUPS_TABLE: 75,
         SAMPLE_TREATMENT_TARGET_TABLE: 75,
         CLINICAL_EVENT_TYPE_COUNTS_TABLE: 75,
+        TUMOR_VOLUME_WATERFALL: 75,
         VARIANT_ANNOTATIONS_TABLE: 75,
         CANCER_STUDIES: 70,
         SEQUENCED: 60,
@@ -302,6 +305,11 @@ const studyViewFrontEnd = {
             [ChartTypeEnum.GENE_SPECIFIC_VIOLIN_PLOT]: {
                 w: 2,
                 h: 2,
+                minW: 2,
+            },
+            [ChartTypeEnum.TUMOR_VOLUME_WATERFALL_PLOT]: {
+                w: 4,
+                h: 3,
                 minW: 2,
             },
             [ChartTypeEnum.NONE]: {

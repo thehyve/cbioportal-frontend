@@ -68,6 +68,7 @@ import {
     OredPatientTreatmentFilters,
     OredSampleTreatmentFilters,
     Patient,
+    ClinicalEvent,
     ResourceData,
     Sample,
     SampleFilter,
@@ -113,6 +114,7 @@ import {
     buildSelectedDriverTiersMap,
     calculateLayout,
     calculateSampleCountForClinicalEventTypeCountTable,
+    getTumorVolumePercentChange,
     ChartDataCountSet,
     ChartMeta,
     ChartMetaDataTypeEnum,
@@ -7973,7 +7975,8 @@ export class StudyViewPageStore
             this.shouldDisplaySampleTreatmentGroups.result,
             this.shouldDisplayPatientTreatmentGroups.result,
             this.shouldDisplaySampleTreatmentTarget.result,
-            this.shouldDisplayPatientTreatmentTarget.result
+            this.shouldDisplayPatientTreatmentTarget.result,
+            this.shouldDisplayTumorVolumeWaterfall
         );
         return chartMetaSet;
     }
@@ -8002,7 +8005,8 @@ export class StudyViewPageStore
             this.shouldDisplaySampleTreatmentGroups.result,
             this.shouldDisplayPatientTreatmentGroups.result,
             this.shouldDisplaySampleTreatmentTarget.result,
-            this.shouldDisplayPatientTreatmentTarget.result
+            this.shouldDisplayPatientTreatmentTarget.result,
+            this.shouldDisplayTumorVolumeWaterfall
         );
         return chartMetaSet;
     }
@@ -8029,7 +8033,8 @@ export class StudyViewPageStore
             this.shouldDisplaySampleTreatmentGroups.result,
             this.shouldDisplayPatientTreatmentGroups.result,
             this.shouldDisplaySampleTreatmentTarget.result,
-            this.shouldDisplayPatientTreatmentTarget.result
+            this.shouldDisplayPatientTreatmentTarget.result,
+            this.shouldDisplayTumorVolumeWaterfall
         );
         return chartMetaSet;
     }
@@ -8139,6 +8144,7 @@ export class StudyViewPageStore
             this.shouldDisplayPatientTreatments.isPending ||
             this.sharedCustomData.isPending ||
             this.shouldDisplayClinicalEventTypeCounts.isPending ||
+            this.tumorVolumeEvents.isPending ||
             this.shouldDisplaySampleTreatments.isPending ||
             this.shouldDisplayPatientTreatments.isPending;
         if (
@@ -9037,6 +9043,7 @@ export class StudyViewPageStore
         }
 
         this.initializeClinicalEventTypeCountChart();
+        this.initializeTumorVolumeWaterfallChart();
         this.initializeClinicalDataCountCharts();
         this.initializeClinicalDataBinCountCharts();
         this.initializeGeneSpecificCharts();
@@ -9195,6 +9202,12 @@ export class StudyViewPageStore
                 ChartTypeEnum.CLINICAL_EVENT_TYPE_COUNTS_TABLE
             ]
         );
+        this.chartsDimension.set(
+            SpecialChartsUniqueKeyEnum.TUMOR_VOLUME_WATERFALL,
+            STUDY_VIEW_CONFIG.layout.dimensions[
+                ChartTypeEnum.TUMOR_VOLUME_WATERFALL_PLOT
+            ]
+        );
         if (this.queriedPhysicalStudyIds.result.length > 1) {
             this.showAsPieChart(
                 SpecialChartsUniqueKeyEnum.CANCER_STUDIES,
@@ -9321,6 +9334,10 @@ export class StudyViewPageStore
                 attr => attr.attributeId
             );
 
+            if (_.isEmpty(attributes)) {
+                return [];
+            }
+
             return this.internalClient.fetchClinicalDataCountsUsingPOST({
                 clinicalDataCountFilter: {
                     attributes,
@@ -9352,6 +9369,14 @@ export class StudyViewPageStore
     >({
         await: () => [this.initialVisibleAttributesClinicalDataBinAttributes],
         invoke: async () => {
+            // the backend returns a 500 for an empty attribute list
+            if (
+                _.isEmpty(
+                    this.initialVisibleAttributesClinicalDataBinAttributes.result
+                )
+            ) {
+                return [];
+            }
             const clinicalDataBinCountData = await this.internalClient.fetchClinicalDataBinCountsUsingPOST(
                 {
                     dataBinMethod: 'STATIC',
@@ -9378,6 +9403,18 @@ export class StudyViewPageStore
                 SpecialChartsUniqueKeyEnum.CLINICAL_EVENT_TYPE_COUNTS,
                 ChartTypeEnum.CLINICAL_EVENT_TYPE_COUNTS_TABLE
             );
+        }
+    }
+
+    @action
+    initializeTumorVolumeWaterfallChart(): void {
+        if (this.shouldDisplayTumorVolumeWaterfall) {
+            const uniqueKey = SpecialChartsUniqueKeyEnum.TUMOR_VOLUME_WATERFALL;
+            this.chartsType.set(
+                uniqueKey,
+                ChartTypeEnum.TUMOR_VOLUME_WATERFALL_PLOT
+            );
+            this.changeChartVisibility(uniqueKey, true);
         }
     }
 
@@ -11235,6 +11272,7 @@ export class StudyViewPageStore
             this.sampleTreatmentTarget,
             this.patientTreatmentTarget,
             this.clinicalEventTypeCounts,
+            this.tumorVolumeEvents,
         ],
         invoke: async () => {
             if (!_.isEmpty(this.chartMetaSet)) {
@@ -11507,6 +11545,13 @@ export class StudyViewPageStore
                     this.selectedSamples.result.length,
                     this.clinicalEventTypeCounts.result
                 );
+
+                const selectedPatientKeySet = new Set(
+                    this.selectedPatientKeys.result
+                );
+                ret[SpecialChartsUniqueKeyEnum.TUMOR_VOLUME_WATERFALL] = _.uniq(
+                    this.tumorVolumeEvents.result.map(e => e.uniquePatientKey)
+                ).filter(key => selectedPatientKeySet.has(key)).length;
 
                 return _.reduce(
                     this.chartMetaSet,
@@ -11991,6 +12036,70 @@ export class StudyViewPageStore
                 ).length > 0
             );
         },
+    });
+
+    // TUMOR_VOLUME timeline events backing the waterfall chart
+    public readonly tumorVolumeEvents = remoteData<ClinicalEvent[]>({
+        await: () => [this.queriedPhysicalStudyIds],
+        invoke: async () => {
+            const eventsPerStudy = await Promise.all(
+                this.queriedPhysicalStudyIds.result!.map(studyId =>
+                    this.internalClient.getAllClinicalEventsInStudyUsingGET({
+                        studyId,
+                        projection: 'DETAILED',
+                    })
+                )
+            );
+            return _.flatten(eventsPerStudy).filter(
+                event => getTumorVolumePercentChange(event) !== undefined
+            );
+        },
+        default: [],
+    });
+
+    @computed get shouldDisplayTumorVolumeWaterfall(): boolean {
+        return this.tumorVolumeEvents.result.length > 0;
+    }
+
+    // SEX and CANCER_TYPE per uniquePatientKey; missing values are absent
+    public readonly tumorVolumePatientAttributes = remoteData<{
+        [uniquePatientKey: string]: { SEX?: string; CANCER_TYPE?: string };
+    }>({
+        await: () => [this.tumorVolumeEvents],
+        invoke: async () => {
+            const patients = _.uniqBy(
+                this.tumorVolumeEvents.result,
+                event => event.uniquePatientKey
+            );
+            if (patients.length === 0) {
+                return {};
+            }
+            const data = await getClient().fetchClinicalDataUsingPOST({
+                clinicalDataType: ClinicalDataTypeEnum.PATIENT,
+                clinicalDataMultiStudyFilter: {
+                    attributeIds: ['SEX', 'CANCER_TYPE'],
+                    identifiers: patients.map(event => ({
+                        entityId: event.patientId,
+                        studyId: event.studyId,
+                    })),
+                },
+            });
+            const result: {
+                [uniquePatientKey: string]: {
+                    SEX?: string;
+                    CANCER_TYPE?: string;
+                };
+            } = {};
+            data.forEach(d => {
+                result[d.uniquePatientKey] = result[d.uniquePatientKey] || {};
+                result[d.uniquePatientKey][
+                    d.clinicalAttributeId as 'SEX' | 'CANCER_TYPE'
+                ] = d.value;
+            });
+            return result;
+        },
+        onError: () => {},
+        default: {},
     });
 
     @action.bound
