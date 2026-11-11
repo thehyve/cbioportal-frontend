@@ -1354,6 +1354,16 @@ export type SurvivalRequest = {
         'startEventRequestIdentifier': ClinicalEventRequestIdentifier
 
 };
+export type TumorVolumeMeasurement = {
+    'day': number
+
+        'patientId': string
+
+        'percentageChange': number
+
+        'studyId': string
+
+};
 export type VariantCount = {
     'entrezGeneId': number
 
@@ -6636,6 +6646,94 @@ export default class CBioPortalAPIInternal {
         }): Promise < Array < ClinicalEvent >
         > {
             return this.getAllClinicalEventsInStudyUsingGETWithHttpInfo(parameters).then(function(response: request.Response) {
+                return response.body;
+            });
+        };
+    getTumorVolumeMeasurementsUsingGETURL(parameters: {
+        'studyId': string,
+        'baselineTimepoint' ? : number,
+        $queryParameters ? : any
+    }): string {
+        let queryParameters: any = {};
+        let path = '/api/studies/{studyId}/tumor-volume-measurements';
+
+        path = path.replace('{studyId}', parameters['studyId'] + '');
+        if (parameters['baselineTimepoint'] !== undefined) {
+            queryParameters['baselineTimepoint'] = parameters['baselineTimepoint'];
+        }
+
+        if (parameters.$queryParameters) {
+            Object.keys(parameters.$queryParameters).forEach(function(parameterName) {
+                var parameter = parameters.$queryParameters[parameterName];
+                queryParameters[parameterName] = parameter;
+            });
+        }
+        let keys = Object.keys(queryParameters);
+        return this.domain + path + (keys.length > 0 ? '?' + (keys.map(key => key + '=' + encodeURIComponent(queryParameters[key])).join('&')) : '');
+    };
+
+    /**
+     * Get tumor-volume percentage changes at every timepoint for patients in a study
+     * @method
+     * @name CBioPortalAPIInternal#getTumorVolumeMeasurementsUsingGET
+     * @param {string} studyId - Study ID
+     * @param {integer} baselineTimepoint - Baseline day since diagnosis
+     */
+    getTumorVolumeMeasurementsUsingGETWithHttpInfo(parameters: {
+        'studyId': string,
+        'baselineTimepoint' ? : number,
+        $queryParameters ? : any,
+        $domain ? : string
+    }): Promise < request.Response > {
+        const domain = parameters.$domain ? parameters.$domain : this.domain;
+        const errorHandlers = this.errorHandlers;
+        const request = this.request;
+        let path = '/api/studies/{studyId}/tumor-volume-measurements';
+        let body: any;
+        let queryParameters: any = {};
+        let headers: any = {};
+        let form: any = {};
+        return new Promise(function(resolve, reject) {
+            headers['Accept'] = 'application/json';
+
+            path = path.replace('{studyId}', parameters['studyId'] + '');
+
+            if (parameters['studyId'] === undefined) {
+                reject(new Error('Missing required  parameter: studyId'));
+                return;
+            }
+
+            if (parameters['baselineTimepoint'] !== undefined) {
+                queryParameters['baselineTimepoint'] = parameters['baselineTimepoint'];
+            }
+
+            if (parameters.$queryParameters) {
+                Object.keys(parameters.$queryParameters).forEach(function(parameterName) {
+                    var parameter = parameters.$queryParameters[parameterName];
+                    queryParameters[parameterName] = parameter;
+                });
+            }
+
+            request('GET', domain + path, body, headers, queryParameters, form, reject, resolve, errorHandlers);
+
+        });
+    };
+
+    /**
+     * Get tumor-volume percentage changes at every timepoint for patients in a study
+     * @method
+     * @name CBioPortalAPIInternal#getTumorVolumeMeasurementsUsingGET
+     * @param {string} studyId - Study ID
+     * @param {integer} baselineTimepoint - Baseline day since diagnosis
+     */
+    getTumorVolumeMeasurementsUsingGET(parameters: {
+            'studyId': string,
+            'baselineTimepoint' ? : number,
+            $queryParameters ? : any,
+            $domain ? : string
+        }): Promise < Array < TumorVolumeMeasurement >
+        > {
+            return this.getTumorVolumeMeasurementsUsingGETWithHttpInfo(parameters).then(function(response: request.Response) {
                 return response.body;
             });
         };

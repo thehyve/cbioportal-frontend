@@ -315,7 +315,7 @@ export function buildBaseConfig(
             'Diagnosis',
             'Lab_test',
             'Measurements',
-            'Tumor_volume',
+            'Tumor_size',
         ],
         trackStructures: [
             ['TREATMENT', 'TREATMENT_TYPE', 'SUBTYPE', 'AGENT'],
@@ -382,11 +382,11 @@ export function buildBaseConfig(
                 },
             },
             {
-                trackTypeMatch: /TUMOR_VOLUME/i,
+                trackTypeMatch: /TUMOR_SIZE/i,
                 configureTrack: (track: TimelineTrackSpecification) => {
                     track.trackType= TimelineTrackType.LINE_CHART;
                     track.getLineChartValue = e =>
-                        getNumericalAttrVal('TUMOR_VOLUME', e);
+                        getNumericalAttrVal('TUMOR_SIZE', e);
                     },
             },
             {
@@ -767,7 +767,7 @@ function configureTUMORVOLUMESubTrack(track: TimelineTrackSpecification) {
     if (track.items.length) {
         if (allResultValuesAreNumerical(track.items)) {
             track.trackType = TimelineTrackType.LINE_CHART;
-            track.getLineChartValue = e => getNumericalAttrVal('TUMOR_VOLUME', e);
+            track.getLineChartValue = e => getNumericalAttrVal('TUMOR_SIZE', e);
         }
         // recurse
         if (track.tracks) {

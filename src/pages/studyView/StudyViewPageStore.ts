@@ -68,7 +68,7 @@ import {
     OredPatientTreatmentFilters,
     OredSampleTreatmentFilters,
     Patient,
-    ClinicalEvent,
+    TumorVolumeMeasurement,
     ResourceData,
     Sample,
     SampleFilter,
@@ -114,7 +114,7 @@ import {
     buildSelectedDriverTiersMap,
     calculateLayout,
     calculateSampleCountForClinicalEventTypeCountTable,
-    getTumorVolumePercentChange,
+    getTumorVolumePatientKey,
     ChartDataCountSet,
     ChartMeta,
     ChartMetaDataTypeEnum,
@@ -8144,7 +8144,7 @@ export class StudyViewPageStore
             this.shouldDisplayPatientTreatments.isPending ||
             this.sharedCustomData.isPending ||
             this.shouldDisplayClinicalEventTypeCounts.isPending ||
-            this.tumorVolumeEvents.isPending ||
+            this.tumorVolumeMeasurements.isPending ||
             this.shouldDisplaySampleTreatments.isPending ||
             this.shouldDisplayPatientTreatments.isPending;
         if (
@@ -11272,7 +11272,7 @@ export class StudyViewPageStore
             this.sampleTreatmentTarget,
             this.patientTreatmentTarget,
             this.clinicalEventTypeCounts,
-            this.tumorVolumeEvents,
+            this.tumorVolumeMeasurements,
         ],
         invoke: async () => {
             if (!_.isEmpty(this.chartMetaSet)) {
@@ -11547,10 +11547,14 @@ export class StudyViewPageStore
                 );
 
                 const selectedPatientKeySet = new Set(
-                    this.selectedPatientKeys.result
+                    this.selectedPatients.map(p =>
+                        getTumorVolumePatientKey(p.studyId, p.patientId)
+                    )
                 );
                 ret[SpecialChartsUniqueKeyEnum.TUMOR_VOLUME_WATERFALL] = _.uniq(
-                    this.tumorVolumeEvents.result.map(e => e.uniquePatientKey)
+                    this.tumorVolumeMeasurements.result.map(m =>
+                        getTumorVolumePatientKey(m.studyId, m.patientId)
+                    )
                 ).filter(key => selectedPatientKeySet.has(key)).length;
 
                 return _.reduce(
@@ -12038,38 +12042,41 @@ export class StudyViewPageStore
         },
     });
 
-    // TUMOR_VOLUME timeline events backing the waterfall chart
-    public readonly tumorVolumeEvents = remoteData<ClinicalEvent[]>({
+    // Per-patient tumor volume change at every timepoint, calculated by the backend
+    public readonly tumorVolumeMeasurements = remoteData<
+        TumorVolumeMeasurement[]
+    >({
         await: () => [this.queriedPhysicalStudyIds],
         invoke: async () => {
-            const eventsPerStudy = await Promise.all(
+            // A failure must not turn dataWithCount (which awaits this) into an error.
+            const measurementsPerStudy = await Promise.all(
                 this.queriedPhysicalStudyIds.result!.map(studyId =>
-                    this.internalClient.getAllClinicalEventsInStudyUsingGET({
-                        studyId,
-                        projection: 'DETAILED',
-                    })
+                    this.internalClient
+                        .getTumorVolumeMeasurementsUsingGET({
+                            studyId,
+                        })
+                        .catch(() => [] as TumorVolumeMeasurement[])
                 )
             );
-            return _.flatten(eventsPerStudy).filter(
-                event => getTumorVolumePercentChange(event) !== undefined
-            );
+            return _.flatten(measurementsPerStudy);
         },
+        onError: () => {},
         default: [],
     });
 
     @computed get shouldDisplayTumorVolumeWaterfall(): boolean {
-        return this.tumorVolumeEvents.result.length > 0;
+        return this.tumorVolumeMeasurements.result.length > 0;
     }
 
-    // SEX and CANCER_TYPE per uniquePatientKey; missing values are absent
+    // SEX and CANCER_TYPE per getTumorVolumePatientKey; missing values are absent
     public readonly tumorVolumePatientAttributes = remoteData<{
-        [uniquePatientKey: string]: { SEX?: string; CANCER_TYPE?: string };
+        [patientKey: string]: { SEX?: string; CANCER_TYPE?: string };
     }>({
-        await: () => [this.tumorVolumeEvents],
+        await: () => [this.tumorVolumeMeasurements],
         invoke: async () => {
             const patients = _.uniqBy(
-                this.tumorVolumeEvents.result,
-                event => event.uniquePatientKey
+                this.tumorVolumeMeasurements.result,
+                m => getTumorVolumePatientKey(m.studyId, m.patientId)
             );
             if (patients.length === 0) {
                 return {};
@@ -12078,21 +12085,19 @@ export class StudyViewPageStore
                 clinicalDataType: ClinicalDataTypeEnum.PATIENT,
                 clinicalDataMultiStudyFilter: {
                     attributeIds: ['SEX', 'CANCER_TYPE'],
-                    identifiers: patients.map(event => ({
-                        entityId: event.patientId,
-                        studyId: event.studyId,
+                    identifiers: patients.map(m => ({
+                        entityId: m.patientId,
+                        studyId: m.studyId,
                     })),
                 },
             });
             const result: {
-                [uniquePatientKey: string]: {
-                    SEX?: string;
-                    CANCER_TYPE?: string;
-                };
+                [patientKey: string]: { SEX?: string; CANCER_TYPE?: string };
             } = {};
             data.forEach(d => {
-                result[d.uniquePatientKey] = result[d.uniquePatientKey] || {};
-                result[d.uniquePatientKey][
+                const key = getTumorVolumePatientKey(d.studyId, d.patientId);
+                result[key] = result[key] || {};
+                result[key][
                     d.clinicalAttributeId as 'SEX' | 'CANCER_TYPE'
                 ] = d.value;
             });

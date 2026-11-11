@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { useMemo, useState } from 'react';
 import { observer } from 'mobx-react';
-import { ClinicalEvent } from 'cbioportal-ts-api-client';
+import { TumorVolumeMeasurement } from 'cbioportal-ts-api-client';
 import { StudyViewPageStore } from 'pages/studyView/StudyViewPageStore';
 import {
     COLORS,
-    getTumorVolumePercentChange,
+    getTumorVolumePatientKey,
 } from 'pages/studyView/StudyViewUtils';
 import { getPatientViewUrl } from 'shared/api/urls';
 import {
@@ -77,34 +77,47 @@ export function getSexCategory(value: string | undefined): SexCategory {
 }
 
 export function parseTumorMeasurements(
-    events: ClinicalEvent[]
+    measurements: TumorVolumeMeasurement[]
 ): TumorMeasurement[] {
-    return events
-        .map(event => ({
-            patientKey: event.uniquePatientKey,
-            studyId: event.studyId,
-            patientId: event.patientId,
-            day: event.startNumberOfDaysSinceDiagnosis,
-            value: getTumorVolumePercentChange(event),
-        }))
-        .filter(
-            (m): m is TumorMeasurement =>
-                m.value !== undefined && Number.isFinite(m.day)
-        );
+    return measurements.map(m => ({
+        patientKey: getTumorVolumePatientKey(m.studyId, m.patientId),
+        studyId: m.studyId,
+        patientId: m.patientId,
+        day: m.day,
+        value: m.percentageChange,
+    }));
 }
 
 export function getComparePoints(measurements: TumorMeasurement[]): number[] {
-    const days = Array.from(
-        new Set(measurements.map(m => m.day).filter(d => d > 0))
-    ).sort((a, b) => a - b);
+    const countByDay = new Map<number, number>();
+    measurements.forEach(m => {
+        if (m.day > 0) countByDay.set(m.day, (countByDay.get(m.day) || 0) + 1);
+    });
+    const days = Array.from(countByDay.keys()).sort((a, b) => a - b);
+    const coverage = (point: number) =>
+        days
+            .filter(d => Math.abs(d - point) <= point * DAY_TOLERANCE)
+            .reduce((sum, d) => sum + countByDay.get(d)!, 0);
 
-    // Greedy: the earliest uncovered day sits at the lower edge of the next window.
+    // Compare points are real measurement days. Starting at the earliest uncovered day,
+    // take the day with the widest coverage whose window still includes that day.
     const points: number[] = [];
     let i = 0;
     while (i < days.length) {
-        const point = Math.max(1, Math.floor(days[i] / (1 - DAY_TOLERANCE)));
-        points.push(point);
-        while (i < days.length && days[i] <= point * (1 + DAY_TOLERANCE)) {
+        const first = days[i];
+        let best = first;
+        let bestCoverage = coverage(first);
+        days.forEach(candidate => {
+            if (candidate > first && candidate * (1 - DAY_TOLERANCE) <= first) {
+                const c = coverage(candidate);
+                if (c > bestCoverage) {
+                    best = candidate;
+                    bestCoverage = c;
+                }
+            }
+        });
+        points.push(best);
+        while (i < days.length && days[i] <= best * (1 + DAY_TOLERANCE)) {
             i++;
         }
     }
@@ -154,16 +167,22 @@ const TumorVolumeWaterfallChart: React.FunctionComponent<ITumorVolumeWaterfallCh
         const [selectedDay, setSelectedDay] = useState<string>(BEST_RESPONSE);
         const [colorBy, setColorBy] = useState<ColorBy>('change');
 
-        const events = store.tumorVolumeEvents.result;
-        const selectedPatientKeys = store.selectedPatientKeys.result;
+        const backendMeasurements = store.tumorVolumeMeasurements.result;
+        const selectedPatients = store.selectedPatients;
         const patientAttributes = store.tumorVolumePatientAttributes.result;
 
         const measurements = useMemo(() => {
-            const selected = new Set(selectedPatientKeys);
-            return parseTumorMeasurements(
-                events.filter(e => selected.has(e.uniquePatientKey))
+            const selected = new Set(
+                selectedPatients.map(p =>
+                    getTumorVolumePatientKey(p.studyId, p.patientId)
+                )
             );
-        }, [events, selectedPatientKeys]);
+            return parseTumorMeasurements(
+                backendMeasurements.filter(m =>
+                    selected.has(getTumorVolumePatientKey(m.studyId, m.patientId))
+                )
+            );
+        }, [backendMeasurements, selectedPatients]);
 
         const comparePoints = useMemo(() => getComparePoints(measurements), [
             measurements,
@@ -210,11 +229,16 @@ const TumorVolumeWaterfallChart: React.FunctionComponent<ITumorVolumeWaterfallCh
                     cancerTypeChartColors[item.value] = item.color;
                 });
         }
+        // Palette fallback; built from all patients so colors don't shift when the selection changes.
         const cancerTypeColors = useMemo(() => {
             const types = Array.from(
                 new Set(
-                    measurements
-                        .map(m => patientAttributes[m.patientKey]?.CANCER_TYPE?.trim())
+                    backendMeasurements
+                        .map(m =>
+                            patientAttributes[
+                                getTumorVolumePatientKey(m.studyId, m.patientId)
+                            ]?.CANCER_TYPE?.trim()
+                        )
                         .filter((t): t is string => !!t)
                 )
             ).sort();
@@ -223,7 +247,7 @@ const TumorVolumeWaterfallChart: React.FunctionComponent<ITumorVolumeWaterfallCh
                 colors[type] = COLORS[i % COLORS.length];
             });
             return colors;
-        }, [measurements, patientAttributes]);
+        }, [backendMeasurements, patientAttributes]);
 
         const categoryOf = (item: WaterfallDatum): string => {
             const attributes = patientAttributes[item.patientKey];
@@ -239,7 +263,13 @@ const TumorVolumeWaterfallChart: React.FunctionComponent<ITumorVolumeWaterfallCh
         const colorOf = (category: string): string => {
             if (category === UNKNOWN) return DEFAULT_NA_COLOR;
             if (colorBy === 'sex') return SEX_COLORS[category as SexCategory];
-            if (colorBy === 'cancerType') return cancerTypeColors[category];
+            if (colorBy === 'cancerType') {
+                return (
+                    cancerTypeChartColors[category] ||
+                    cancerTypeColors[category] ||
+                    DEFAULT_NA_COLOR
+                );
+            }
             return CHANGE_COLORS[category as keyof typeof CHANGE_COLORS];
         };
 

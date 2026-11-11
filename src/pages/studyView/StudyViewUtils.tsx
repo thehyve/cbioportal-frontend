@@ -111,7 +111,6 @@ import { getServerConfig } from 'config/config';
 import joinJsx from 'shared/lib/joinJsx';
 import { BoundType, NumberRange } from 'range-ts';
 import {
-    ClinicalEvent,
     ClinicalEventTypeCount,
     GenericAssayDataCountFilter,
     GenericAssayDataCountItem,
@@ -975,24 +974,11 @@ export function getUniqueKeyFromMolecularProfileIds(
         : returnValue;
 }
 
-// Accepts both timeline layouts: TUMOR_VOLUME events with TUMOR_PERCENT_CHANGE,
-// and LAB_TEST events with TEST=TUMOR_VOLUME and RESULT.
-export function getTumorVolumePercentChange(
-    event: ClinicalEvent
-): number | undefined {
-    const attr = (key: string) =>
-        event.attributes.find(a => a.key === key)?.value;
-    let raw: string | undefined;
-    if (event.eventType === 'TUMOR_SIZE') {
-        raw = attr('TUMOR_PERCENT_CHANGE');
-    } else if (event.eventType === 'LAB_TEST' && attr('TEST') === 'TUMOR_SIZE') {
-        raw = attr('RESULT');
-    }
-    if (raw === undefined || raw.trim() === '') {
-        return undefined;
-    }
-    const value = Number(raw);
-    return Number.isFinite(value) ? value : undefined;
+export function getTumorVolumePatientKey(
+    studyId: string,
+    patientId: string
+): string {
+    return `${studyId}:${patientId}`;
 }
 
 export function calculateSampleCountForClinicalEventTypeCountTable(

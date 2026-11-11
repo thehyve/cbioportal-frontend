@@ -129,6 +129,7 @@ export {
     StudyViewFilter,
     StudyViewStructuralVariantFilter,
     SurvivalRequest,
+    TumorVolumeMeasurement,
     VariantCount,
     VariantCountIdentifier,
     default as CBioPortalAPIInternal,
