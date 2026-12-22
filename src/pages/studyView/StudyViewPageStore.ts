@@ -11988,8 +11988,9 @@ export class StudyViewPageStore
             this.changeChartVisibility(uniqueKey, true);
 
             if (
-                dataSize > STUDY_VIEW_CONFIG.thresholds.pieToTable ||
-                _.includes(STUDY_VIEW_CONFIG.tableAttrs, uniqueKey)
+                !_.includes(STUDY_VIEW_CONFIG.pieAttrs, uniqueKey) &&
+                (dataSize > STUDY_VIEW_CONFIG.thresholds.pieToTable ||
+                    _.includes(STUDY_VIEW_CONFIG.tableAttrs, uniqueKey))
             ) {
                 this.chartsType.set(uniqueKey, ChartTypeEnum.TABLE);
                 this.chartsDimension.set(

@@ -55,6 +55,8 @@ export type StudyViewFrontEndConfig = {
     initialBins: { [uniqueKey: string]: number[] };
     colors: StudyViewColor;
     alwaysShownClinicalAttributes: string[];
+    // Attributes always shown as a pie chart, regardless of thresholds.pieToTable
+    pieAttrs: string[];
     layout: StudyViewLayout;
     defaultPriority: number;
 };
@@ -123,6 +125,7 @@ const studyViewFrontEnd = {
     alwaysShownClinicalAttributes: ['CANCER_TYPE', 'CANCER_TYPE_DETAILED'],
     defaultPriority: 1,
     tableAttrs: ['CANCER_TYPE', 'CANCER_TYPE_DETAILED'],
+    pieAttrs: ['SEX'],
     initialBins: {
         MSI_SCORE: [4, 10],
         MSI_SENSOR_SCORE: [4, 10],
@@ -169,7 +172,7 @@ const studyViewFrontEnd = {
         'X-VS-Y-FRACTION_GENOME_ALTERED-MUTATION_COUNT': 200,
     },
     thresholds: {
-        pieToTable: 20,
+        pieToTable: 0,
         piePadding: 20,
         barRatio: 0.8,
         rowsInTableForOneGrid: 4,
