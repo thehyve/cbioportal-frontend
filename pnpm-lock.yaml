@@ -653,7 +653,7 @@ importers:
         version: 3.1.1
       svg2pdf.js:
         specifier: github:cbioportal/svg2pdf.js#v1.3.3-cbio-patch-1
-        version: https://codeload.github.com/cbioportal/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622
+        version: https://codeload.github.com/yWorks/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622
       swagger-client:
         specifier: 3.8.25
         version: 3.8.25
@@ -786,7 +786,7 @@ importers:
         version: 4.5.0
       swagger-js-codegen:
         specifier: git+https://github.com/cBioPortal/swagger-js-codegen.git#0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf
-        version: https://codeload.github.com/cBioPortal/swagger-js-codegen/tar.gz/0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf
+        version: https://codeload.github.com/wcandillon/swagger-js-codegen/tar.gz/0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf
       ts-jest:
         specifier: ^27.1.5
         version: 27.1.5(@babel/core@7.29.6)(@types/jest@27.5.2)(babel-jest@27.5.1(@babel/core@7.29.6))(jest@27.5.1(ts-node@10.9.2(@types/node@25.9.2)(typescript@4.9.5)))(typescript@4.9.5)
@@ -888,7 +888,7 @@ importers:
         version: 3.8.3
       svg2pdf.js:
         specifier: github:cbioportal/svg2pdf.js#v1.3.3-cbio-patch-1
-        version: https://codeload.github.com/cbioportal/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622
+        version: https://codeload.github.com/yWorks/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622
       typescript:
         specifier: 4.0.3
         version: 4.0.3
@@ -11403,8 +11403,8 @@ packages:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
 
-  svg2pdf.js@https://codeload.github.com/cbioportal/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622:
-    resolution: {tarball: https://codeload.github.com/cbioportal/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622}
+  svg2pdf.js@https://codeload.github.com/yWorks/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622:
+    resolution: {tarball: https://codeload.github.com/yWorks/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622}
     version: 1.3.3
 
   svgo@0.7.2:
@@ -11422,8 +11422,8 @@ packages:
   swagger-client@3.8.25:
     resolution: {integrity: sha512-7ZtSSPnempsUbCAOJCQ6PyGaNkRoCm6ghOpJlI62ChfMGbLWtlOm8dLlgYiTkP9OAWuNHoRoTzOW14+QmZY1HA==}
 
-  swagger-js-codegen@https://codeload.github.com/cBioPortal/swagger-js-codegen/tar.gz/0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf:
-    resolution: {tarball: https://codeload.github.com/cBioPortal/swagger-js-codegen/tar.gz/0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf}
+  swagger-js-codegen@https://codeload.github.com/wcandillon/swagger-js-codegen/tar.gz/0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf:
+    resolution: {tarball: https://codeload.github.com/wcandillon/swagger-js-codegen/tar.gz/0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf}
     version: 1.6.10
 
   symbol-observable@1.2.0:
@@ -26103,7 +26103,7 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  svg2pdf.js@https://codeload.github.com/cbioportal/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622:
+  svg2pdf.js@https://codeload.github.com/yWorks/svg2pdf.js/tar.gz/5a935ad5432e181497bc101b1825c0adb6da6622:
     dependencies:
       jspdf-yworks: 2.0.1
 
@@ -26153,7 +26153,7 @@ snapshots:
       utf8-bytes: 0.0.1
       utfstring: 2.1.0
 
-  swagger-js-codegen@https://codeload.github.com/cBioPortal/swagger-js-codegen/tar.gz/0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf:
+  swagger-js-codegen@https://codeload.github.com/wcandillon/swagger-js-codegen/tar.gz/0362f4a1e2d116ad6dffc36e4b57cdfbc93956cf:
     dependencies:
       js-beautify: 1.5.10
       jshint: 2.5.11
