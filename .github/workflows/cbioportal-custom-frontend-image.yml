@@ -1,0 +1,86 @@
+# Builds the frontend and publishes a cBioPortal backend image that serves it,
+# for use with cbioportal-automation (DOCKER_IMAGE_CBIOPORTAL).
+#
+# Image: ghcr.io/<owner>/cbioportal-custom-frontend
+# Tags:  <branch> (latest build of the branch) and <branch>-<short sha>
+name: Build cBioPortal image with custom frontend
+
+on:
+  push:
+    branches-ignore:
+      - master
+  workflow_dispatch:
+    inputs:
+      base_image:
+        description: 'cBioPortal backend image to put the frontend in (match the frontend version)'
+        type: string
+        default: 'cbioportal/cbioportal:7.2.10'
+
+env:
+  # Backend image used for push-triggered builds. Keep in sync with the
+  # cBioPortal release this branch's frontend is based on.
+  DEFAULT_BASE_IMAGE: 'cbioportal/cbioportal:7.2.10'
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/cbioportal-custom-frontend
+
+concurrency:
+  group: custom-frontend-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Only on forks: upstream cBioPortal publishes its images separately
+    if: github.repository != 'cBioPortal/cbioportal-frontend'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+
+      - run: corepack enable
+
+      - run: pnpm install --frozen-lockfile
+
+      # Same settings as the build_frontend job in .circleci/config.yml
+      - name: Build frontend
+        run: pnpm run build
+        env:
+          BRANCH_ENV: master
+          TRANSPILE_ONLY: true
+          DISABLE_SOURCEMAP: true
+          NO_PARALLEL: true
+          DISABLE_TYPECHECK: true
+
+      - name: Remove index.html (the backend renders its own)
+        run: rm -f dist/index.html
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix={{branch}}-
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/cbioportal-custom-frontend/Dockerfile
+          build-args: |
+            BASE_IMAGE=${{ inputs.base_image || env.DEFAULT_BASE_IMAGE }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
